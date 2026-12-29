@@ -238,6 +238,23 @@ def main():
         log.append("   cut: %d barlines trimmed, %d fragments and %d texts removed"
                    % (trimmed, fragments, texts))
 
+        if pno in (0, 1, 4, 8):
+            band = []
+            for d in page.get_drawings():
+                for box in drawing_boxes(d):
+                    if box.y0 >= y_low - 1 and box.y1 <= y_high + 1:
+                        band.append("%s x %.1f-%.1f y %.1f-%.1f (%s)"
+                                    % (d.get("type"), box.x0, box.x1,
+                                       box.y0, box.y1, "crossing" if box.y1 > y_cut else "above"))
+            for s in spans:
+                r = s["rect"]
+                if r.y0 >= y_low - 1 and r.y1 <= y_high + 1:
+                    band.append("text %r x %.1f-%.1f y %.1f-%.1f"
+                                % (s["text"][:10], r.x0, r.x1, r.y0, r.y1))
+            log.append("   band items: %d" % len(band))
+            for item in band:
+                log.append("     " + item)
+
         page.draw_rect(fitz.Rect(0, y_cut, page.rect.width, page.rect.height),
                        color=None, fill=(1, 1, 1))
 
@@ -263,6 +280,14 @@ def main():
         if pno < preview.page_count:
             pix = preview[pno].get_pixmap(dpi=110)
             name = os.path.join(outdir, "preview_page%d.png" % (pno + 1))
+            pix.save(name)
+            log.append("preview: %s" % name)
+    for pno in (4, 8):
+        if pno < preview.page_count:
+            page = preview[pno]
+            clip = fitz.Rect(0, 470, page.rect.width, 590)
+            pix = page.get_pixmap(dpi=220, clip=clip)
+            name = os.path.join(outdir, "zoom_page%d.png" % (pno + 1))
             pix.save(name)
             log.append("preview: %s" % name)
     preview.close()
