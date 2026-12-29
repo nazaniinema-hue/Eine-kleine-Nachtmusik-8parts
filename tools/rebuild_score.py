@@ -106,6 +106,8 @@ def staff_label(spans, top, bottom, margin=95.0):
             continue
         if r.y0 < top - 14 or r.y1 > bottom + 14:
             continue
+        if not any(ch.isalpha() for ch in s["text"]):
+            continue            # clef and key signature glyphs
         parts.append((r.y0, r.x0, s["text"]))
     parts.sort()
     return " ".join(p[2] for p in parts).strip()
@@ -115,9 +117,7 @@ def keep_part(label):
     t = (label or "").strip().lower()
     if not t:
         return True
-    if "b.hrn" in t or t.startswith("hrn") or " horn" in t:
-        return False
-    if "bassethorn" in t:
+    if "hrn" in t or "horn" in t:
         return False
     if "st. bass" in t or "string bass" in t:
         return False
