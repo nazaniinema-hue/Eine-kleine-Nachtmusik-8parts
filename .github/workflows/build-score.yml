@@ -1,0 +1,50 @@
+name: Rebuild score
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - ".github/workflows/build-score.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyMuPDF
+        run: pip install --quiet pymupdf
+
+      - name: Download the source score
+        run: |
+          mkdir -p source out
+          curl -fsSL -A "Mozilla/5.0" -o source/mini_Eine_kleine_Nachtmusik_Ens.pdf \
+            "https://bronsheimmusic.nl/media/uploads/minipartituur/mini_Eine_kleine_Nachtmusik_Ens.pdf"
+          ls -l source
+
+      - name: Rebuild the 8-part score
+        run: python tools/rebuild_score.py source/mini_Eine_kleine_Nachtmusik_Ens.pdf out/Eine_kleine_Nachtmusik_8-part.pdf
+
+      - name: Upload the PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: nachtmusik-8-part
+          path: out/
+
+      - name: Publish the result on the score-pdf branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b score-pdf
+          git add -f out/Eine_kleine_Nachtmusik_8-part.pdf out/report.txt out/preview_page1.png out/preview_page2.png
+          git commit -m "Rebuilt 8-part score PDF"
+          git push --force origin score-pdf
