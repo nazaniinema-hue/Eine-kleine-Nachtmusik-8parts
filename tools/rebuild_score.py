@@ -115,7 +115,17 @@ def clean_cut(page, spans, y_cut, y_low):
 
     for d in page.get_drawings():
         for box in drawing_boxes(d):
-            if box.y1 <= y_cut + 0.5 or box.y0 >= y_cut - 0.5:
+            if box.y0 >= y_cut - 0.5:
+                continue                        # wholly in the removed part
+            if box.y1 <= y_cut + 0.5:
+                # wholly above the cut: leftover of the removed staves
+                # (slurs, beams, ledger lines, trills) if it sits near the
+                # next staff; the own markings of the last kept staff stay
+                if box.y0 >= y_low + 20.0:
+                    page.draw_rect(fitz.Rect(box.x0 - 1.2, box.y0 - 1.2,
+                                             box.x1 + 1.2, box.y1 + 1.2),
+                                   color=None, fill=(1, 1, 1))
+                    fragments += 1
                 continue
             if box.width <= 3.0 and box.height >= 50.0:
                 # barline or bracket: let it end just below the last staff
@@ -218,6 +228,7 @@ def main():
     doc = fitz.open(src)
     log = ["source: %s (%d pages, %.1f x %.1f pt)"
            % (src, doc.page_count, doc[0].rect.width, doc[0].rect.height)]
+    gap_clips = {}
 
     for pno in range(doc.page_count):
         page = doc[pno]
@@ -234,8 +245,9 @@ def main():
         log.append("   staff %d ends %.1f, staff %d starts %.1f, cut %.1f"
                    % (KEEP_STAVES, y_low, KEEP_STAVES + 1, y_high, y_cut))
 
-        if pno in (1, 4, 8):
+        if pno in (0, 1, 4, 8):
             clip = fitz.Rect(0, y_low - 6, page.rect.width, y_high + 6)
+            gap_clips[pno] = clip
             pix = page.get_pixmap(dpi=260, clip=clip)
             pix.save(os.path.join(outdir, "gap_src_page%d.png" % (pno + 1)))
 
@@ -287,11 +299,10 @@ def main():
             name = os.path.join(outdir, "preview_page%d.png" % (pno + 1))
             pix.save(name)
             log.append("preview: %s" % name)
-    for pno in (1, 4, 8):
-        if pno < preview.page_count:
+    for pno in (0, 1, 4, 8):
+        if pno < preview.page_count and pno in gap_clips:
             page = preview[pno]
-            clip = fitz.Rect(0, 494, page.rect.width, 544)
-            pix = page.get_pixmap(dpi=260, clip=clip)
+            pix = page.get_pixmap(dpi=260, clip=gap_clips[pno])
             name = os.path.join(outdir, "gap_out_page%d.png" % (pno + 1))
             pix.save(name)
             log.append("preview: %s" % name)
