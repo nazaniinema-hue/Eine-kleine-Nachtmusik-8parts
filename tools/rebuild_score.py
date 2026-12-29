@@ -95,28 +95,18 @@ def text_spans(page):
 def choose_cut(spans, y_low, y_high):
     """Pick the height where the page is cut.
 
-    The cut has to stay below everything that belongs to the last kept
-    staff (dynamics, low stems) and above the overhanging slurs of the
-    next staff; text that would be sliced is avoided.
+    The cut goes as low as the next staff allows, so that the dynamics
+    and low stems of the last kept staff stay whole, and it steps up just
+    far enough not to slice through a piece of text.
     """
-    gap = max(y_high - y_low, 24.0)
-    lo = y_low + 0.30 * gap
-    hi = y_low + 0.72 * gap
-    target = y_low + 0.60 * gap
-
-    best = None
-    y = lo
-    while y <= hi:
-        crossing = 0
-        for s in spans:
-            r = s["rect"]
-            if r.y0 - 1.0 < y < r.y1 + 1.0:
-                crossing += 1
-        key = (crossing, abs(y - target))
-        if best is None or key < best[0]:
-            best = (key, y)
-        y += 1.0
-    return best[1]
+    top = y_high - 2.0
+    bottom = y_low + 4.0
+    y = top
+    while y >= bottom:
+        if not any(s["rect"].y0 - 0.8 < y < s["rect"].y1 + 0.8 for s in spans):
+            return y
+        y -= 0.5
+    return top
 
 
 def clean_cut(page, spans, y_cut, y_low):
@@ -133,8 +123,9 @@ def clean_cut(page, spans, y_cut, y_low):
                                          box.x1 + 1.5, min(box.y1, y_cut) + 1.0),
                                color=None, fill=(1, 1, 1))
                 trimmed += 1
-            elif (y_cut - box.y0) < (box.y1 - y_cut):
-                # mostly in the removed part: a leftover fragment
+            else:
+                # a slur, beam or stem of the removed staffs: the part
+                # that sticks out above the cut has to go as well
                 page.draw_rect(fitz.Rect(box.x0 - 1.2, box.y0 - 1.2,
                                          box.x1 + 1.2, y_cut + 0.5),
                                color=None, fill=(1, 1, 1))
@@ -142,7 +133,7 @@ def clean_cut(page, spans, y_cut, y_low):
 
     for s in spans:
         r = s["rect"]
-        if r.y0 - 1.0 < y_cut < r.y1 + 1.0 and (y_cut - r.y0) < (r.y1 - y_cut):
+        if r.y0 - 1.0 < y_cut < r.y1 + 1.0:
             page.draw_rect(fitz.Rect(r.x0 - 1.0, r.y0 - 1.0,
                                      r.x1 + 1.0, y_cut + 0.5),
                            color=None, fill=(1, 1, 1))
@@ -268,7 +259,7 @@ def main():
     doc.close()
 
     preview = fitz.open(out)
-    for pno in (0, 1):
+    for pno in (0, 1, 4, 8):
         if pno < preview.page_count:
             pix = preview[pno].get_pixmap(dpi=110)
             name = os.path.join(outdir, "preview_page%d.png" % (pno + 1))
