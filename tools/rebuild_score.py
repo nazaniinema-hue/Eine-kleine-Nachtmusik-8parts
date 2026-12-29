@@ -234,6 +234,11 @@ def main():
         log.append("   staff %d ends %.1f, staff %d starts %.1f, cut %.1f"
                    % (KEEP_STAVES, y_low, KEEP_STAVES + 1, y_high, y_cut))
 
+        if pno in (1, 4, 8):
+            clip = fitz.Rect(0, y_low - 6, page.rect.width, y_high + 6)
+            pix = page.get_pixmap(dpi=260, clip=clip)
+            pix.save(os.path.join(outdir, "gap_src_page%d.png" % (pno + 1)))
+
         trimmed, fragments, texts = clean_cut(page, spans, y_cut, y_low)
         log.append("   cut: %d barlines trimmed, %d fragments and %d texts removed"
                    % (trimmed, fragments, texts))
@@ -282,12 +287,12 @@ def main():
             name = os.path.join(outdir, "preview_page%d.png" % (pno + 1))
             pix.save(name)
             log.append("preview: %s" % name)
-    for pno in (4, 8):
+    for pno in (1, 4, 8):
         if pno < preview.page_count:
             page = preview[pno]
-            clip = fitz.Rect(0, 470, page.rect.width, 590)
-            pix = page.get_pixmap(dpi=220, clip=clip)
-            name = os.path.join(outdir, "zoom_page%d.png" % (pno + 1))
+            clip = fitz.Rect(0, 494, page.rect.width, 544)
+            pix = page.get_pixmap(dpi=260, clip=clip)
+            name = os.path.join(outdir, "gap_out_page%d.png" % (pno + 1))
             pix.save(name)
             log.append("preview: %s" % name)
     preview.close()
