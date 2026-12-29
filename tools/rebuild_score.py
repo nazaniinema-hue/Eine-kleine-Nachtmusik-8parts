@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
 """Rebuild the wind-ensemble mini score as an 8-part version.
 
-The original engraving (Bronsheim, transcription Yves Bouillot) is kept
-vector for vector.  The script only
+The engraving of the original score (Bronsheim, transcription Yves
+Bouillot) is kept vector for vector.  The script only
 
-  * blanks staves 9-13 (bass horns, horns, string bass) with white,
-  * trims the system barlines at the new last staff,
-  * removes the stray fragments that cross the cut,
+  * covers the staves of the removed parts (bass horns, horns, string
+    bass) with white, reading each staff's instrument label to know what
+    to keep,
+  * trims the barlines at the last kept staff of every system,
+  * removes the slurs, beams and ledger lines of the removed staves that
+    stick out above the cut,
   * replaces the transcription credit with the new name,
   * drops the "MOZART FOR WIND ENSEMBLE" subtitle and the publisher line,
   * rewrites the document metadata.
 
-Usage: rebuild_score.py <source.pdf> <output.pdf>
+Usage: rebuild_score.py <source.pdf> <output.pdf> [tag]
 """
 
 import os
+import re
 import sys
 
 import fitz
 
-KEEP_STAVES = 8
 NEW_NAME = "Nazanin Nemati"
 CREDIT_WORD = "transcription"
+
+KEEP_PART = re.compile(r"^(fl|flute|ob|oboe|bsn|bassoon|cl|clarinet)", re.I)
 
 
 # ---------------------------------------------------------------- geometry
@@ -92,15 +97,44 @@ def text_spans(page):
     return out
 
 
-def choose_cut(spans, y_low, y_high):
-    """Pick the height where the page is cut.
+def staff_label(spans, top, bottom, margin=95.0):
+    """The instrument name printed to the left of a staff."""
+    parts = []
+    for s in spans:
+        r = s["rect"]
+        if r.x1 > margin:
+            continue
+        if r.y0 < top - 14 or r.y1 > bottom + 14:
+            continue
+        parts.append((r.y0, r.x0, s["text"]))
+    parts.sort()
+    return " ".join(p[2] for p in parts).strip()
 
-    The cut goes as low as the next staff allows, so that the dynamics
-    and low stems of the last kept staff stay whole, and it steps up just
-    far enough not to slice through a piece of text.
+
+def keep_part(label):
+    t = (label or "").strip().lower()
+    if not t:
+        return True
+    if "b.hrn" in t or t.startswith("hrn") or " horn" in t:
+        return False
+    if "bassethorn" in t:
+        return False
+    if "st. bass" in t or "string bass" in t:
+        return False
+    if KEEP_PART.match(t):
+        return True
+    return True
+
+
+def choose_cut(spans, y_above, y_below):
+    """Where the gap between two staves has to be cut.
+
+    As low as the next staff allows, so that the dynamics and low stems
+    of the kept staff stay whole, stepping up just far enough not to
+    slice through a piece of text.
     """
-    top = y_high - 2.0
-    bottom = y_low + 4.0
+    top = y_below - 2.0
+    bottom = y_above + 4.0
     y = top
     while y >= bottom:
         if not any(s["rect"].y0 - 0.8 < y < s["rect"].y1 + 0.8 for s in spans):
@@ -109,47 +143,52 @@ def choose_cut(spans, y_low, y_high):
     return top
 
 
-def clean_cut(page, spans, y_cut, y_low):
-    """Trim barlines and drop whatever else crosses the cut."""
-    trimmed = fragments = texts = 0
+def erase_block(page, spans, y_t, y_b, y_above):
+    """White out one block of removed staves.
+
+    y_above is the bottom line of the last kept staff above the block
+    (None when the block starts the page).
+    """
+    trimmed = fragments = 0
+
+    def white(x0, y0, x1, y1):
+        page.draw_rect(fitz.Rect(x0, y0, x1, y1), color=None, fill=(1, 1, 1))
 
     for d in page.get_drawings():
         for box in drawing_boxes(d):
-            if box.y0 >= y_cut - 0.5:
-                continue                        # wholly in the removed part
-            if box.y1 <= y_cut + 0.5:
-                # wholly above the cut: leftover of the removed staves
-                # (slurs, beams, ledger lines, trills) if it sits near the
-                # next staff; the own markings of the last kept staff stay
-                if box.y0 >= y_low + 20.0:
-                    page.draw_rect(fitz.Rect(box.x0 - 1.2, box.y0 - 1.2,
-                                             box.x1 + 1.2, box.y1 + 1.2),
-                                   color=None, fill=(1, 1, 1))
+            if box.y1 <= y_t + 0.5:
+                # wholly above the block: a leftover of a removed staff if
+                # it sits close to the block; the markings of the kept
+                # staff above stay within about 20pt of it
+                if y_above is not None and box.y0 >= y_above + 20.0:
+                    white(box.x0 - 1.2, box.y0 - 1.2, box.x1 + 1.2, box.y1 + 1.2)
                     fragments += 1
                 continue
+            if box.y0 >= y_b - 0.5:
+                continue                        # below the block
+            if box.y0 >= y_t - 0.5:
+                continue                        # inside, covered by the block
             if box.width <= 3.0 and box.height >= 50.0:
-                # barline or bracket: let it end just below the last staff
-                page.draw_rect(fitz.Rect(box.x0 - 1.5, y_low + 7.0,
-                                         box.x1 + 1.5, min(box.y1, y_cut) + 1.0),
-                               color=None, fill=(1, 1, 1))
-                trimmed += 1
-            else:
-                # a slur, beam or stem of the removed staffs: the part
-                # that sticks out above the cut has to go as well
-                page.draw_rect(fitz.Rect(box.x0 - 1.2, box.y0 - 1.2,
-                                         box.x1 + 1.2, y_cut + 0.5),
-                               color=None, fill=(1, 1, 1))
-                fragments += 1
+                # a barline or bracket: let it end just below the last
+                # kept staff of its system
+                if y_above is not None:
+                    white(box.x0 - 1.5, y_above + 7.0, box.x1 + 1.5,
+                          min(box.y1, y_b))
+                    trimmed += 1
+                continue
+            # sticks out above the block: the removed staff's own slur,
+            # beam or stem
+            white(box.x0 - 1.2, box.y0 - 1.2, box.x1 + 1.2, y_t + 0.5)
+            fragments += 1
 
     for s in spans:
         r = s["rect"]
-        if r.y0 - 1.0 < y_cut < r.y1 + 1.0:
-            page.draw_rect(fitz.Rect(r.x0 - 1.0, r.y0 - 1.0,
-                                     r.x1 + 1.0, y_cut + 0.5),
-                           color=None, fill=(1, 1, 1))
-            texts += 1
+        if r.y0 - 1.0 < y_t < r.y1 + 1.0 and r.y1 <= y_b + 0.5:
+            white(r.x0 - 1.0, r.y0 - 1.0, r.x1 + 1.0, y_t + 0.5)
+            fragments += 1
 
-    return trimmed, fragments, texts
+    white(0, y_t, page.rect.width, y_b)
+    return trimmed, fragments
 
 
 # ------------------------------------------------------------------- text
@@ -169,12 +208,6 @@ def front_matter(page, log):
     groups = staff_groups(page)
     top_limit = groups[0][0] if groups else page.rect.height
 
-    for s in spans:
-        if s["rect"].y0 < top_limit:
-            log.append("   title span: %r font=%s size=%.1f rect=%s"
-                       % (s["text"], s["font"], s["size"],
-                          tuple(round(v, 1) for v in s["rect"])))
-
     def blank(pred, label):
         hit = [s for s in spans if pred(s["text"].lower())]
         if not hit:
@@ -186,7 +219,8 @@ def front_matter(page, log):
                            color=None, fill=(1, 1, 1))
         log.append("   %s: removed %s" % (label, [s["text"] for s in hit]))
 
-    blank(lambda t: "wind" in t or "ensemble" in t, "subtitle")
+    blank(lambda t: ("wind" in t or "ensemble" in t)
+          and "transcription" not in t, "subtitle")
     blank(lambda t: any(k in t for k in ("worldcopyright", "bronsheim",
                                          "muziekuitgeverij", "postbus",
                                          "netherlands")), "publisher line")
@@ -222,58 +256,71 @@ def front_matter(page, log):
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "source/mini_Eine_kleine_Nachtmusik_Ens.pdf"
     out = sys.argv[2] if len(sys.argv) > 2 else "out/Eine_kleine_Nachtmusik_8-part.pdf"
+    tag = sys.argv[3] if len(sys.argv) > 3 else ""
+    debug = bool(os.environ.get("SCORE_DEBUG"))
     outdir = os.path.dirname(out) or "."
     os.makedirs(outdir, exist_ok=True)
 
     doc = fitz.open(src)
     log = ["source: %s (%d pages, %.1f x %.1f pt)"
            % (src, doc.page_count, doc[0].rect.width, doc[0].rect.height)]
-    gap_clips = {}
+    crops = {}
 
     for pno in range(doc.page_count):
         page = doc[pno]
         groups = staff_groups(page)
-        log.append("-- page %d: %d staves" % (pno + 1, len(groups)))
-        if len(groups) <= KEEP_STAVES:
-            log.append("   left as it is")
-            continue
-
-        y_low = groups[KEEP_STAVES - 1][1]
-        y_high = groups[KEEP_STAVES][0]
         spans = text_spans(page)
-        y_cut = choose_cut(spans, y_low, y_high)
-        log.append("   staff %d ends %.1f, staff %d starts %.1f, cut %.1f"
-                   % (KEEP_STAVES, y_low, KEEP_STAVES + 1, y_high, y_cut))
+        labels = [staff_label(spans, t, b) for (t, b) in groups]
+        kept = [keep_part(l) for l in labels]
+        log.append("-- page %d: %d staves" % (pno + 1, len(groups)))
+        log.append("   parts: " + " | ".join(
+            "%s%s" % (l or "?", "" if k else " (out)")
+            for l, k in zip(labels, kept)))
 
-        if pno in (0, 1, 4, 8):
-            clip = fitz.Rect(0, y_low - 6, page.rect.width, y_high + 6)
-            gap_clips[pno] = clip
-            pix = page.get_pixmap(dpi=260, clip=clip)
-            pix.save(os.path.join(outdir, "gap_src_page%d.png" % (pno + 1)))
+        blocks = []
+        i = 0
+        while i < len(groups):
+            if kept[i]:
+                i += 1
+                continue
+            j = i
+            while j + 1 < len(groups) and not kept[j + 1]:
+                j += 1
+            blocks.append((i, j))
+            i = j + 1
 
-        trimmed, fragments, texts = clean_cut(page, spans, y_cut, y_low)
-        log.append("   cut: %d barlines trimmed, %d fragments and %d texts removed"
-                   % (trimmed, fragments, texts))
+        for (a, b) in blocks:
+            y_above = groups[a - 1][1] if a > 0 else None
+            y_t = (choose_cut(spans, y_above, groups[a][0])
+                   if y_above is not None else max(0.0, groups[a][0] - 18.0))
+            if b + 1 < len(groups):
+                gap = groups[b + 1][0] - groups[b][1]
+                y_b = groups[b][1] + 0.72 * max(gap, 10.0)
+            else:
+                y_b = page.rect.height
 
-        if pno in (0, 1, 4, 8):
-            band = []
-            for d in page.get_drawings():
-                for box in drawing_boxes(d):
-                    if box.y0 >= y_low - 1 and box.y1 <= y_high + 1:
-                        band.append("%s x %.1f-%.1f y %.1f-%.1f (%s)"
-                                    % (d.get("type"), box.x0, box.x1,
-                                       box.y0, box.y1, "crossing" if box.y1 > y_cut else "above"))
-            for s in spans:
-                r = s["rect"]
-                if r.y0 >= y_low - 1 and r.y1 <= y_high + 1:
-                    band.append("text %r x %.1f-%.1f y %.1f-%.1f"
-                                % (s["text"][:10], r.x0, r.x1, r.y0, r.y1))
-            log.append("   band items: %d" % len(band))
-            for item in band:
-                log.append("     " + item)
+            if debug:
+                for d in page.get_drawings():
+                    for box in drawing_boxes(d):
+                        if box.y0 > y_t - 25 and box.y1 < y_b + 5:
+                            log.append("     %s x %.1f-%.1f y %.1f-%.1f"
+                                       % (d.get("type"), box.x0, box.x1,
+                                          box.y0, box.y1))
 
-        page.draw_rect(fitz.Rect(0, y_cut, page.rect.width, page.rect.height),
-                       color=None, fill=(1, 1, 1))
+            # crop of the cut, taken from the untouched page
+            if pno in (0, 1, 4, 5, 6, 8):
+                clip = fitz.Rect(0, max(0.0, (y_above or y_t) - 8),
+                                 page.rect.width, max(y_b, y_t) + 8)
+                crops[(pno, a)] = clip
+                pix = page.get_pixmap(dpi=240, clip=clip)
+                pix.save(os.path.join(outdir, "gap_src_page%d_%d%s.png"
+                                      % (pno + 1, a + 1, tag)))
+
+            trimmed, fragments = erase_block(page, spans, y_t, y_b, y_above)
+            log.append("   block %d-%d (%s): y %.1f-%.1f, %d barlines trimmed, "
+                       "%d fragments removed"
+                       % (a + 1, b + 1, ", ".join(labels[a:b + 1]), y_t, y_b,
+                          trimmed, fragments))
 
         if pno == 0:
             front_matter(page, log)
@@ -288,24 +335,18 @@ def main():
     })
 
     doc.save(out, garbage=4, deflate=True)
-    log.append("written: %s (%d bytes)"
-               % (out, os.path.getsize(out)))
+    log.append("written: %s (%d bytes)" % (out, os.path.getsize(out)))
     doc.close()
 
     preview = fitz.open(out)
-    for pno in (0, 1, 4, 8):
+    for pno in (0, 1, 4, 5, 6, 8):
         if pno < preview.page_count:
             pix = preview[pno].get_pixmap(dpi=110)
-            name = os.path.join(outdir, "preview_page%d.png" % (pno + 1))
-            pix.save(name)
-            log.append("preview: %s" % name)
-    for pno in (0, 1, 4, 8):
-        if pno < preview.page_count and pno in gap_clips:
-            page = preview[pno]
-            pix = page.get_pixmap(dpi=260, clip=gap_clips[pno])
-            name = os.path.join(outdir, "gap_out_page%d.png" % (pno + 1))
-            pix.save(name)
-            log.append("preview: %s" % name)
+            pix.save(os.path.join(outdir, "preview_page%d%s.png" % (pno + 1, tag)))
+    for (pno, _a), clip in sorted(crops.items()):
+        pix = preview[pno].get_pixmap(dpi=240, clip=clip)
+        pix.save(os.path.join(outdir, "gap_out_page%d_%d%s.png"
+                              % (pno + 1, _a + 1, tag)))
     preview.close()
 
     report = "\n".join(log)

@@ -32,7 +32,7 @@ jobs:
           ls -l source
 
       - name: Rebuild the 8-part score
-        run: python tools/rebuild_score.py source/mini_Eine_kleine_Nachtmusik_Ens.pdf out/Eine_kleine_Nachtmusik_8-part.pdf
+        run: python tools/rebuild_score.py source/mini_Eine_kleine_Nachtmusik_Ens.pdf out/Eine_kleine_Nachtmusik_8-part.pdf _r${{ github.run_number }}
 
       - name: Upload the PDF
         uses: actions/upload-artifact@v4
