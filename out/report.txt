@@ -1,0 +1,36 @@
+source: source/mini_Eine_kleine_Nachtmusik_Ens.pdf (10 pages, 595.3 x 841.9 pt)
+-- page 1: 13 staves
+   parts: Flute 1 | Flute 2 | Oboe 1 | Oboe 2 | Bassoon 1 | Bassoon 2 | Bb Clarinet 1 | Bb Clarinet 2 | F Bassethorn (out) | F Bassethorn (out) | F Horn 1-2 (out) | F Horn 3-4 (out) | String Bass (out)
+   block 9-13 (F Bassethorn, F Bassethorn, F Horn 1-2, F Horn 3-4, String Bass): y 554.4-841.9, 9 barlines trimmed, 42 fragments removed
+   subtitle: removed ['MOZART FOR WIND ENSEMBLE']
+   publisher line: removed ['© Worldcopyright 2010 by BRONSHEIM MUZIEKUITGEVERIJ - Postbus 193 - Brunssum - The Netherlands.']
+   credit: 'transcription: Yves BOUILLOT' -> 'transcription: Nazanin Nemati' (tibo size 9.1, right edge 566.7)
+-- page 2: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 8 barlines trimmed, 38 fragments removed
+-- page 3: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 8 barlines trimmed, 30 fragments removed
+-- page 4: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 7 barlines trimmed, 35 fragments removed
+-- page 5: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 7 barlines trimmed, 64 fragments removed
+-- page 6: 13 staves
+   parts: Ob. 1 | Ob. 2 | Bsn. 2 | Bb Cl. 1 | B.Hrn 1 (out) | St. Bass (out) | Fl. 1 | Ob. 1 | Ob. 2 | Bsn. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | St. Bass (out)
+   block 5-6 (B.Hrn 1, St. Bass): y 290.3-431.1, 7 barlines trimmed, 36 fragments removed
+   block 11-13 (B.Hrn 1, B.Hrn 2, St. Bass): y 665.5-841.9, 2 barlines trimmed, 44 fragments removed
+-- page 7: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 7 barlines trimmed, 60 fragments removed
+-- page 8: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 513.9-841.9, 7 barlines trimmed, 0 fragments removed
+-- page 9: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 7 barlines trimmed, 87 fragments removed
+-- page 10: 13 staves
+   parts: Fl. 1 | Fl. 2 | Ob. 1 | Ob. 2 | Bsn. 1 | Bsn. 2 | Bb Cl. 1 | Bb Cl. 2 | B.Hrn 1 (out) | B.Hrn 2 (out) | Hrn. 1-2 (out) | Hrn. 3-4 (out) | St. Bass (out)
+   block 9-13 (B.Hrn 1, B.Hrn 2, Hrn. 1-2, Hrn. 3-4, St. Bass): y 535.9-841.9, 9 barlines trimmed, 40 fragments removed
+written: out/Eine_kleine_Nachtmusik_8-part.pdf (344305 bytes)
